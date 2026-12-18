@@ -44,4 +44,9 @@ func main() {
 		log.Fatal(err)
 	}
 	fmt.Println("found:", strings.Contains(doc.Text(), "class section(s) found"))
+
+	for _, s := range mdc.ParseSections(doc) {
+		fmt.Printf("%-6s %-7s %-6s %-22s %s\n",
+			s.Nbr, s.Section, s.Days+" "+s.Start+"-"+s.End, s.Room, s.Instructor)
+	}
 }
