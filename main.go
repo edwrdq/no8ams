@@ -35,6 +35,6 @@ func main() {
 			courses[i].Subject, courses[i].Number, len(secs), len(all[i]))
 	}
 
-	schedules := mdc.FilterSchedules(mdc.Combine(filtered), prefs)
-	fmt.Println("conflict-free schedules:", len(schedules))
+	schedules, truncated := mdc.Combine(filtered, prefs, 50000)
+	fmt.Println("conflict-free schedules:", len(schedules), "truncated:", truncated)
 }

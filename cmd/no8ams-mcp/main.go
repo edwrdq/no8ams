@@ -43,6 +43,7 @@ type Result struct {
 	SectionsFound  map[string]int `json:"sections_found"`
 	SectionsLeft   map[string]int `json:"sections_left_after_preferences"`
 	TotalSchedules int            `json:"total_schedules"`
+	Truncated      bool           `json:"truncated"`
 	Schedules      [][]SectionOut `json:"schedules"`
 }
 
@@ -104,12 +105,13 @@ func buildSchedules(ctx context.Context, req *mcp.CallToolRequest, a BuildArgs) 
 		return nil, nil, err
 	}
 	filtered := mdc.Filter(all, prefs)
-	schedules := mdc.FilterSchedules(mdc.Combine(filtered), prefs)
+	schedules, truncated := mdc.Combine(filtered, prefs, 50000)
 
 	res := Result{
 		SectionsFound:  map[string]int{},
 		SectionsLeft:   map[string]int{},
 		TotalSchedules: len(schedules),
+		Truncated:      truncated,
 	}
 	for i, c := range courses {
 		name := c.Subject + " " + c.Number
@@ -144,7 +146,8 @@ func main() {
 		Description: "Build conflict-free class schedules at Miami Dade College from a list of courses. " +
 			"Read-only: it never registers for classes. It only searches currently OPEN sections. " +
 			"The result shows how many sections each course had before and after the preferences, " +
-			"so if a course drops to 0 you can suggest loosening a preference.",
+			"so if a course drops to 0 you can suggest loosening a preference. " +
+			"If truncated is true, more valid schedules exist than were searched, so ask the user to tighten preferences.",
 	}, buildSchedules)
 
 	if err := server.Run(context.Background(), &mcp.StdioTransport{}); err != nil {
