@@ -26,6 +26,8 @@ type BuildArgs struct {
 	MaxDayMins    int         `json:"max_day_minutes,omitempty" jsonschema:"longest allowed stretch per day from first class start to last class end, in minutes"`
 	Campuses      []string    `json:"campuses,omitempty" jsonschema:"only these campuses, such as West or Kendall. Online sections always pass"`
 	Limit         int         `json:"limit,omitempty" jsonschema:"how many schedules to return, default 5 and max 10"`
+	GapPreference string      `json:"gap_preference,omitempty" jsonschema:"short = minimize waiting between classes, long = want time on campus between classes, any = no preference"`
+	DayPreference string      `json:"day_preference,omitempty" jsonschema:"fewer = fewest days on campus, more = spread classes over more days, any = no preference"`
 }
 
 type SectionOut struct {
@@ -39,12 +41,20 @@ type SectionOut struct {
 	Instructor string `json:"instructor"`
 }
 
+type ScheduleOut struct {
+	Days     int          `json:"days_on_campus"`
+	GapMins  int          `json:"gap_minutes"`
+	Earliest string       `json:"earliest_start"`
+	Latest   string       `json:"latest_end"`
+	Sections []SectionOut `json:"sections"`
+}
+
 type Result struct {
 	SectionsFound  map[string]int `json:"sections_found"`
 	SectionsLeft   map[string]int `json:"sections_left_after_preferences"`
 	TotalSchedules int            `json:"total_schedules"`
 	Truncated      bool           `json:"truncated"`
-	Schedules      [][]SectionOut `json:"schedules"`
+	Schedules      []ScheduleOut  `json:"schedules"`
 }
 
 var (
@@ -61,6 +71,22 @@ func parseClock(s string) (int, error) {
 		return 0, fmt.Errorf("bad time %q, use 24-hour HH:MM", s)
 	}
 	return t.Hour()*60 + t.Minute(), nil
+}
+
+func clock(mins int) string {
+	return fmt.Sprintf("%02d:%02d", mins/60, mins%60)
+}
+
+func weight(pref string, unit int) (int, error) {
+	switch pref {
+	case "short", "fewer":
+		return unit, nil
+	case "long", "more":
+		return -unit, nil
+	case "", "any":
+		return 0, nil
+	}
+	return 0, fmt.Errorf("bad preference %q: use short, long, fewer, more or any", pref)
 }
 
 func buildSchedules(ctx context.Context, req *mcp.CallToolRequest, a BuildArgs) (*mcp.CallToolResult, any, error) {
@@ -92,6 +118,15 @@ func buildSchedules(ctx context.Context, req *mcp.CallToolRequest, a BuildArgs) 
 		limit = 5
 	}
 
+	gapW, err := weight(a.GapPreference, 1)
+	if err != nil {
+		return nil, nil, err
+	}
+	dayW, err := weight(a.DayPreference, 100)
+	if err != nil {
+		return nil, nil, err
+	}
+
 	prefs := mdc.Prefs{
 		EarliestStart:  earliest,
 		LatestEnd:      latest,
@@ -118,15 +153,18 @@ func buildSchedules(ctx context.Context, req *mcp.CallToolRequest, a BuildArgs) 
 		res.SectionsFound[name] = len(all[i])
 		res.SectionsLeft[name] = len(filtered[i])
 	}
-	for i, sch := range schedules {
-		if i == limit {
-			break
-		}
+	for _, r := range mdc.Rank(schedules, dayW, gapW, limit) {
 		var out []SectionOut
-		for _, s := range sch {
+		for _, s := range r.Sections {
 			out = append(out, SectionOut{s.Class, s.Section, s.Nbr, s.Days, s.Start, s.End, s.Room, s.Instructor})
 		}
-		res.Schedules = append(res.Schedules, out)
+		res.Schedules = append(res.Schedules, ScheduleOut{
+			Days:     r.Stats.Days,
+			GapMins:  r.Stats.GapMins,
+			Earliest: clock(r.Stats.Earliest),
+			Latest:   clock(r.Stats.Latest),
+			Sections: out,
+		})
 	}
 
 	b, err := json.MarshalIndent(res, "", " ")
@@ -147,6 +185,8 @@ func main() {
 			"Read-only: it never registers for classes. It only searches currently OPEN sections. " +
 			"The result shows how many sections each course had before and after the preferences, " +
 			"so if a course drops to 0 you can suggest loosening a preference. " +
+			"Schedules come back ranked by gap_preference and day_preference, with stats for each. " +
+			"If the user wants long gaps between classes, also set max_day_minutes so a day does not have a huge hole in it. " +
 			"If truncated is true, more valid schedules exist than were searched, so ask the user to tighten preferences.",
 	}, buildSchedules)
 
