@@ -156,6 +156,10 @@ func buildSchedules(ctx context.Context, req *mcp.CallToolRequest, a BuildArgs) 
 	for _, r := range mdc.Rank(schedules, dayW, gapW, limit) {
 		var out []SectionOut
 		for _, s := range r.Sections {
+			days := s.Days
+			if len(s.Meet.Days) == 0 {
+				days = "online/TBA"
+			}
 			out = append(out, SectionOut{s.Class, s.Section, s.Nbr, s.Days, s.Start, s.End, s.Room, s.Instructor})
 		}
 		res.Schedules = append(res.Schedules, ScheduleOut{
