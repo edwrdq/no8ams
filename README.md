@@ -6,6 +6,8 @@ you tell your AI assistant which courses you need, how you like your day (nothin
 
 read-only, never logs in or registers you 
 
+![alt text](image.png)
+
 ## why an MCP 
 
 - it cant be a cli tool since there is judgement in it — an llm (even a super tiny local model) is better at interpreting "i hate long days", "i wanna spend longer on campus to study", etc 
