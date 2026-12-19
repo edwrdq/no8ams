@@ -160,7 +160,7 @@ func buildSchedules(ctx context.Context, req *mcp.CallToolRequest, a BuildArgs) 
 			if len(s.Meet.Days) == 0 {
 				days = "online/TBA"
 			}
-			out = append(out, SectionOut{s.Class, s.Section, s.Nbr, s.Days, s.Start, s.End, s.Room, s.Instructor})
+			out = append(out, SectionOut{s.Class, s.Section, s.Nbr, days, s.Start, s.End, s.Room, s.Instructor})
 		}
 		res.Schedules = append(res.Schedules, ScheduleOut{
 			Days:     r.Stats.Days,
