@@ -10,7 +10,7 @@ import (
 func main() {
 	courses := []mdc.Course{
 		{Subject: "MAC", Number: "2313"},
-		{Subject: "PHY", Number: "2048"},
+		{Subject: "STA", Number: "2023"},
 		{Subject: "ENC", Number: "1102"},
 	}
 
@@ -22,6 +22,13 @@ func main() {
 		fmt.Printf("%s %s: %d sections\n", courses[i].Subject, courses[i].Number, len(secs))
 	}
 
-	schedules := mdc.Combine(all)
+	prefs := mdc.Prefs{EarliestStart: 9 * 60, Campuses: []string{"West"}}
+	filtered := mdc.Filter(all, prefs)
+	for i, secs := range filtered {
+		fmt.Printf("%s %s: %d of %d sections left\n",
+			courses[i].Subject, courses[i].Number, len(secs), len(all[i]))
+	}
+
+	schedules := mdc.Combine(filtered)
 	fmt.Println("conflict-free schedules:", len(schedules))
 }
