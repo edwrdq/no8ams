@@ -23,9 +23,11 @@ func main() {
 	}
 
 	prefs := mdc.Prefs{
-		EarliestStart: 9 * 60,
-		LatestEnd:     17 * 60,
-		Campuses:      []string{"West"},
+		EarliestStart:  9 * 60,
+		LatestEnd:      17 * 60,
+		MaxClassLength: 110,
+		MaxDaySpan:     6 * 60,
+		Campuses:       []string{"West"},
 	}
 	filtered := mdc.Filter(all, prefs)
 	for i, secs := range filtered {
@@ -33,6 +35,6 @@ func main() {
 			courses[i].Subject, courses[i].Number, len(secs), len(all[i]))
 	}
 
-	schedules := mdc.Combine(filtered)
+	schedules := mdc.FilterSchedules(mdc.Combine(filtered), prefs)
 	fmt.Println("conflict-free schedules:", len(schedules))
 }
