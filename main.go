@@ -3,50 +3,25 @@ package main
 import (
 	"fmt"
 	"log"
-	"os"
-	"strings"
 
 	"github.com/edwrdq/no8ams/internal/mdc"
 )
 
 func main() {
-	client, err := mdc.New()
-	if err != nil {
-		log.Fatal(err)
-	}
-	doc, err := client.Open()
-	if err != nil {
-		log.Fatal(err)
+	courses := []mdc.Course{
+		{Subject: "MAC", Number: "2313"},
+		{Subject: "PHY", Number: "2048"},
+		{Subject: "ENC", Number: "1102"},
 	}
 
-	doc, err = client.SetTerm(doc, "2273")
+	all, err := mdc.FetchAll("2273", courses)
 	if err != nil {
 		log.Fatal(err)
 	}
-	html, err := doc.Html()
-	if err != nil {
-		log.Fatal(err)
+	for i, secs := range all {
+		fmt.Printf("%s %s: %d sections\n", courses[i].Subject, courses[i].Number, len(secs))
 	}
-	if err := os.WriteFile("testdata/term.html", []byte(html), 0o644); err != nil {
-		log.Fatal(err)
-	}
-	fmt.Println("term:", doc.Find(`select[name^="CLASS_SRCH_WRK2_STRM"] option[selected]`).Text())
 
-	doc, err = client.Search(doc, "MAC", "2313")
-	if err != nil {
-		log.Fatal(err)
-	}
-	html, err = doc.Html()
-	if err != nil {
-		log.Fatal(err)
-	}
-	if err := os.WriteFile("testdata/mac2313.html", []byte(html), 0o644); err != nil {
-		log.Fatal(err)
-	}
-	fmt.Println("found:", strings.Contains(doc.Text(), "class section(s) found"))
-
-	for _, s := range mdc.ParseSections(doc) {
-		fmt.Printf("%-6s %-7s %v %d-%d\n",
-			s.Nbr, s.Section, s.Meet.Days, s.Meet.Start, s.Meet.End)
-	}
+	schedules := mdc.Combine(all)
+	fmt.Println("conflict-free schedules:", len(schedules))
 }

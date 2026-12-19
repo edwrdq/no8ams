@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/PuerkitoBio/goquery"
@@ -75,8 +76,16 @@ const (
 )
 
 func (c *Client) Search(doc *goquery.Document, subject, number string) (*goquery.Document, error) {
-	return c.submit(doc, actionSearch, map[string]string{
+	res, err := c.submit(doc, actionSearch, map[string]string{
 		fieldSubject: subject,
 		fieldNumber:  number,
 	})
+	if err != nil {
+		return nil, err
+	}
+
+	if strings.Contains(res.Text(), "would you like to continue") {
+		return c.submit(res, "#ICSave", nil)
+	}
+	return res, nil
 }
