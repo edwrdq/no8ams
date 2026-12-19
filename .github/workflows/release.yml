@@ -1,0 +1,30 @@
+name: release 
+on:
+  push: 
+    tags: ["v*"]
+
+permissions: 
+  contents: write 
+
+jobs: 
+  release: 
+    runs-on: ubuntu-latest 
+    steps: 
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7 
+        with: 
+          go-version-file: go.mod 
+      - name: build binaries 
+        run: |
+          mkdir dist 
+          for target in linux/amd64 linux/arm64 darwin/arm64 darwin/amd64 windows/amd64; do
+            os=${target%/*}
+            arch=${target#*/}
+            ext=""
+            if [ "$os" = "windows" ]; then ext=".exe"; fi 
+            GOOS=$os GOARCH=$arch go build -o dist/no8ams-mcp-$os-$arch$ext ./cmd/no8ams-mcp
+          done
+      - name: create release 
+        run: gh release create "$GITHUB_REF_NAME" dist/* --title "$GITHUB_REF_NAME" --generate-notes 
+        env: 
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
