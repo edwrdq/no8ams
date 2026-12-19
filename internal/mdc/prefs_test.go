@@ -63,3 +63,49 @@ func TestFilterKeepsCoursePositions(t *testing.T) {
 		t.Errorf("course 1: got %d sections, want 0", len(got[1]))
 	}
 }
+
+func TestAllowedClassLength(t *testing.T) {
+	tests := []struct {
+		name string
+		s    Section
+		p    Prefs
+		want bool
+	}{
+		{"exactly at limit", sec("MoWe", 600, 710), Prefs{MaxClassLength: 110}, true},
+		{"one minute over", sec("MoWe", 600, 711), Prefs{MaxClassLength: 110}, false},
+		{"limit off", sec("MoWe", 600, 900), Prefs{}, true},
+		{"online section", sec("", 0, 0), Prefs{MaxClassLength: 110}, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := Allowed(tt.s, tt.p); got != tt.want {
+				t.Fatalf("got %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+func TestSpanOK(t *testing.T) {
+	cap6 := Prefs{MaxDaySpan: 360}
+	tests := []struct {
+		name string
+		sch  []Section
+		p    Prefs
+		want bool
+	}{
+		{"single class", []Section{sec("Mo", 540, 600)}, cap6, true},
+		{"same day exactly 360", []Section{sec("Mo", 540, 600), sec("Mo", 840, 900)}, cap6, true},
+		{"same day 361", []Section{sec("Mo", 540, 600), sec("Mo", 841, 901)}, cap6, false},
+		{"different days dont add up", []Section{sec("Mo", 540, 600), sec("Tu", 900, 960)}, cap6, true},
+		{"multi-day section counts on each day", []Section{sec("MoWe", 540, 600), sec("We", 900, 960)}, cap6, false},
+		{"online ignored", []Section{sec("", 0, 0), sec("Mo", 540, 600)}, cap6, true},
+		{"cap off", []Section{sec("Mo", 0, 1400)}, Prefs{}, true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := SpanOK(tt.sch, tt.p); got != tt.want {
+				t.Fatalf("got %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
