@@ -22,7 +22,11 @@ func main() {
 		fmt.Printf("%s %s: %d sections\n", courses[i].Subject, courses[i].Number, len(secs))
 	}
 
-	prefs := mdc.Prefs{EarliestStart: 9 * 60, Campuses: []string{"West"}}
+	prefs := mdc.Prefs{
+		EarliestStart: 9 * 60,
+		LatestEnd:     17 * 60,
+		Campuses:      []string{"West"},
+	}
 	filtered := mdc.Filter(all, prefs)
 	for i, secs := range filtered {
 		fmt.Printf("%s %s: %d of %d sections left\n",

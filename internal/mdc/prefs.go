@@ -6,11 +6,15 @@ import (
 
 type Prefs struct {
 	EarliestStart int
+	LatestEnd     int
 	Campuses      []string
 }
 
 func Allowed(s Section, p Prefs) bool {
 	if len(s.Meet.Days) > 0 && s.Meet.Start < p.EarliestStart {
+		return false
+	}
+	if len(s.Meet.Days) > 0 && p.LatestEnd > 0 && s.Meet.End > p.LatestEnd {
 		return false
 	}
 
